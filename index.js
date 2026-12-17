@@ -46,7 +46,10 @@ class Base {
 			z[kError] = null;
 			throw error;
 		}
-		result = Buffer.from(result);
+		// a view over zlib's own buffer is overwritten by the next call, bigger outputs are already a new buffer
+		if(result.buffer === z._outBuffer.buffer) {
+			result = Buffer.from(result);
+		}
 		if(flag === nff) {
 			if(result.length) {
 				buffer.push(result);
