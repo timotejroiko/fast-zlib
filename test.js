@@ -40,21 +40,17 @@ console.log("testing that big outputs are not copied twice");
 {
 	const input = Buffer.alloc(100000, "fast-zlib");
 	const compressed = new zlib.Deflate().process(input);
-	const instance = new zlib.Inflate();
-	const from = Buffer.from;
-	let copies = 0;
-	Buffer.from = function(...args) {
-		copies++;
-		return from.apply(this, args);
+	const inflate = new zlib.Inflate();
+	const { instance } = inflate;
+	const processChunk = instance._processChunk;
+	let nativeOutput;
+	instance._processChunk = function(...args) {
+		nativeOutput = processChunk.apply(this, args);
+		return nativeOutput;
 	};
-	let output;
-	try {
-		output = instance.process(compressed);
-	} finally {
-		Buffer.from = from;
-	}
+	const output = inflate.process(compressed);
 	if(!output.equals(input)) { throw new Error("wrong output"); }
-	if(copies !== 0) { throw new Error("the output was copied again"); }
+	if(output !== nativeOutput) { throw new Error("the output was copied again"); }
 }
 
 console.log("all tests passed");
